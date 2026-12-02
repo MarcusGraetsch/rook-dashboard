@@ -36,3 +36,4 @@ next-env.d.ts
 *.db
 *.db-shm
 *.db-wal
+data/acf-reviews-v1.json
