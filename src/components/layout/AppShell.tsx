@@ -15,6 +15,7 @@ const navLinks = [
   { href: '/ecology', label: '🌱 Ecology' },
   { href: '/labor', label: '🧵 Labor Footprint' },
   { href: '/kanban', label: '📋 Kanban' },
+  { href: '/acf-review', label: '🧭 ACF Reviews' },
   { href: '/cron', label: 'Cron' },
   { href: '/kubernetes', label: '☸ K8s Lab' },
   { href: '/memory', label: 'Memory' },
