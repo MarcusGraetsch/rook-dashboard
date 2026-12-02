@@ -7,7 +7,15 @@ type Candidate = {
   title: string
   hint: string
   claim: string
-  questions: readonly string[]
+  questions: readonly Question[]
+}
+
+type Question = {
+  id: string
+  label: string
+  type: 'radio' | 'select' | 'multi'
+  options: readonly string[]
+  other?: boolean
 }
 
 type Review = {
@@ -17,6 +25,7 @@ type Review = {
   reviewer: string
   follow_up: string
   reviewed_at: string
+  answers: Record<string, string | string[]>
 }
 
 const decisionLabels: Record<string, string> = {
@@ -33,6 +42,7 @@ export default function AcfReviewPage() {
   const [selectedId, setSelectedId] = useState('')
   const [reviewer, setReviewer] = useState('Marcus')
   const [decision, setDecision] = useState('reviewed')
+  const [answers, setAnswers] = useState<Record<string, string | string[]>>({})
   const [rationale, setRationale] = useState('')
   const [followUp, setFollowUp] = useState('')
   const [status, setStatus] = useState('Lade Review-Daten …')
@@ -55,6 +65,7 @@ export default function AcfReviewPage() {
   useEffect(() => {
     const review = reviews.find((item) => item.candidate_id === selectedId && item.reviewer === reviewer)
     setDecision(review?.decision || 'reviewed')
+    setAnswers(review?.answers || {})
     setRationale(review?.rationale || '')
     setFollowUp(review?.follow_up || '')
   }, [selectedId, reviewer, reviews])
@@ -64,7 +75,7 @@ export default function AcfReviewPage() {
     const response = await fetch('/api/acf/reviews', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ candidate_id: selectedId, decision, rationale, reviewer, follow_up: followUp }),
+      body: JSON.stringify({ candidate_id: selectedId, decision, answers, rationale, reviewer, follow_up: followUp }),
     })
     const data = await response.json()
     if (!response.ok) {
@@ -104,7 +115,7 @@ export default function AcfReviewPage() {
 
           <div className="space-y-3">
             <h3 className="text-sm font-semibold uppercase tracking-wide text-pink-300">Fragen in Alltagssprache</h3>
-            {selected.questions.map((question, index) => <div key={question} className="rounded border border-gray-700 p-3"><span className="mr-2 text-pink-300">{index + 1}.</span>{question}</div>)}
+            {selected.questions.map((question, index) => <QuestionField key={question.id} question={question} index={index} value={answers[question.id]} onChange={(value) => setAnswers((current) => ({ ...current, [question.id]: value }))} />)}
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
@@ -112,11 +123,23 @@ export default function AcfReviewPage() {
             <label className="text-sm">Deine Entscheidung<select value={decision} onChange={(event) => setDecision(event.target.value)} className="mt-1 w-full rounded border border-gray-600 bg-primary p-2">{Object.entries(decisionLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           </div>
 
-          <label className="block text-sm">Deine Begründung<textarea value={rationale} onChange={(event) => setRationale(event.target.value)} rows={6} placeholder="Was denkst du darüber? 1–3 Sätze reichen." className="mt-1 w-full rounded border border-gray-600 bg-primary p-3" /></label>
+          <label className="block text-sm">Deine Begründung <span className="text-gray-400">(optional)</span><textarea value={rationale} onChange={(event) => setRationale(event.target.value)} rows={5} placeholder="Wenn du möchtest: Was denkst du darüber? 1–3 Sätze reichen." className="mt-1 w-full rounded border border-gray-600 bg-primary p-3" /></label>
           <label className="block text-sm">Was soll danach passieren? (optional)<textarea value={followUp} onChange={(event) => setFollowUp(event.target.value)} rows={3} placeholder="Zum Beispiel: verständlicher benennen oder später technisch testen." className="mt-1 w-full rounded border border-gray-600 bg-primary p-3" /></label>
           <div className="flex flex-wrap items-center gap-3"><button onClick={save} className="rounded bg-pink-500 px-4 py-2 font-semibold text-white hover:bg-pink-400">Review auf VM speichern</button><span className="text-sm text-gray-400">{existing ? 'Vorhandene Antwort wird aktualisiert.' : status}</span></div>
         </section>}
       </div>
     </div>
   )
+}
+
+function QuestionField({ question, index, value, onChange }: { question: Question; index: number; value: string | string[] | undefined; onChange: (value: string | string[]) => void }) {
+  const selected = Array.isArray(value) ? value : value ? [value] : []
+  const otherValue = selected.find((item) => item.startsWith('Sonstiges: '))?.slice('Sonstiges: '.length) || ''
+  const setOther = (text: string) => onChange([...selected.filter((item) => !item.startsWith('Sonstiges: ')), `Sonstiges: ${text}`])
+
+  return <fieldset className="rounded border border-gray-700 p-4"><legend className="px-1 text-sm font-medium"><span className="mr-2 text-pink-300">{index + 1}.</span>{question.label}</legend>
+    {question.type === 'radio' && <div className="mt-3 space-y-2">{question.options.map((option) => <label key={option} className="flex items-center gap-2 text-sm"><input type="radio" name={question.id} checked={value === option} onChange={() => onChange(option)} />{option}</label>)}</div>}
+    {question.type === 'select' && <select value={typeof value === 'string' ? value : ''} onChange={(event) => onChange(event.target.value)} className="mt-3 w-full rounded border border-gray-600 bg-primary p-2 text-sm"><option value="">Bitte auswählen …</option>{question.options.map((option) => <option key={option} value={option}>{option}</option>)}</select>}
+    {question.type === 'multi' && <div className="mt-3 space-y-2">{question.options.map((option) => <label key={option} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={selected.includes(option)} onChange={(event) => onChange(event.target.checked ? [...selected, option] : selected.filter((item) => item !== option))} />{option}</label>)}{question.other && <label className="mt-2 block text-sm">Sonstiges<input value={otherValue} onChange={(event) => setOther(event.target.value)} placeholder="Eigene Antwort (optional)" className="mt-1 w-full rounded border border-gray-600 bg-primary p-2" /></label>}</div>}
+  </fieldset>
 }

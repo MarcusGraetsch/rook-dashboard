@@ -6,11 +6,20 @@ export type ReviewDecision = 'reviewed' | 'extracted' | 'needs-evidence' | 'merg
 export type AcfReview = {
   candidate_id: string
   decision: ReviewDecision
+  answers: Record<string, string | string[]>
   rationale: string
   reviewer: string
   follow_up: string
   reviewed_at: string
   source: 'rook-dashboard/acf-review'
+}
+
+export type ReviewQuestion = {
+  id: string
+  label: string
+  type: 'radio' | 'select' | 'multi'
+  options: readonly string[]
+  other?: boolean
 }
 
 export const acfReviewCandidates = [
@@ -20,9 +29,9 @@ export const acfReviewCandidates = [
     hint: 'Hier geht es darum, Eingaben vor dem Start verständlich zu prüfen.',
     claim: 'Eine Vorlage sammelt Eingaben und zeigt sie vor dem Start zur Prüfung an.',
     questions: [
-      'Würdest du dieses Vorgehen bei vielen verschiedenen Projekten wiederverwenden?',
-      'Ist das ein eigenes Muster oder nur ein Teil unseres allgemeinen Freigabeprozesses?',
-      'Welche Eingaben sollten geprüft werden, bevor ein Mensch die Freigabe erteilt?',
+      { id: 'reuse', label: 'Würdest du dieses Vorgehen bei vielen verschiedenen Projekten wiederverwenden?', type: 'radio', options: ['Ja', 'Nur bei bestimmten Projekten', 'Nein'] },
+      { id: 'scope', label: 'Was ist es deiner Meinung nach?', type: 'select', options: ['Ein eigenes, wiederverwendbares Muster', 'Ein Teil eines größeren Freigabeprozesses', 'Das kann ich noch nicht entscheiden'] },
+      { id: 'inputs', label: 'Welche Eingaben sollten vor der Freigabe geprüft werden?', type: 'multi', options: ['Pflichtfelder und Format', 'Sicherheit und Berechtigungen', 'Kosten und Ressourcen', 'Technische Machbarkeit'], other: true },
     ],
   },
   {
@@ -31,9 +40,9 @@ export const acfReviewCandidates = [
     hint: 'Hier geht es darum, ob unterbrochene Arbeiten sichtbar und sicher fortsetzbar sein müssen.',
     claim: 'Laufende Aufgaben sollen sichtbar, stoppbar und später fortsetzbar sein. Logs und Fehlermeldungen bleiben erhalten.',
     questions: [
-      'Ist es wichtig, dass man eine laufende Arbeit sehen, stoppen und später fortsetzen kann?',
-      'Welche Informationen müssen gespeichert werden, damit ein Neustart nicht blind wieder von vorn beginnt?',
-      'Reicht die Quelle für eine allgemeine Regel, oder brauchen wir weitere Belege?',
+      { id: 'visibility', label: 'Ist es wichtig, dass man eine laufende Arbeit sehen, stoppen und später fortsetzen kann?', type: 'radio', options: ['Ja, besonders bei komplexen Jobs', 'Manchmal', 'Nein'] },
+      { id: 'restart-data', label: 'Was sollte für einen Neustart gespeichert werden?', type: 'multi', options: ['Logs', 'Fehlermeldungen', 'Aktueller Bearbeitungsstand', 'Eingaben und Einstellungen'], other: true },
+      { id: 'evidence', label: 'Reicht die Quelle für eine allgemeine Regel?', type: 'select', options: ['Ja, die Quelle reicht', 'Nein, wir brauchen weitere Belege', 'Noch nicht sicher'] },
     ],
   },
   {
@@ -42,12 +51,14 @@ export const acfReviewCandidates = [
     hint: 'Wichtig: Ein Diagramm zeigt nicht automatisch, wie ein System in Wirklichkeit läuft.',
     claim: 'Knoten, Pfeile und Gruppen helfen bei der Darstellung. Sie beweisen aber keine echte Laufzeitarchitektur.',
     questions: [
-      'Beschreibt die Quelle eine echte Architektur oder nur eine Art, Diagramme zu zeichnen?',
-      'Dürfen wir aus den Pfeilen und Gruppen etwas über den echten Betrieb ableiten? (Hier: nein.)',
-      'Soll das als Darstellungsregel statt als echtes Architektur-Pattern gespeichert werden?',
+      { id: 'source-scope', label: 'Was beschreibt die Quelle?', type: 'radio', options: ['Eine echte Architektur', 'Nur eine Art, Diagramme zu zeichnen', 'Beides'] },
+      { id: 'runtime-claim', label: 'Dürfen wir aus Pfeilen und Gruppen etwas über den echten Betrieb ableiten?', type: 'radio', options: ['Ja', 'Nein', 'Nur mit zusätzlichen Belegen'] },
+      { id: 'classification', label: 'Wie soll der Eintrag gespeichert werden?', type: 'select', options: ['Als Darstellungsregel', 'Als echtes Architektur-Pattern', 'Noch nicht entscheiden'] },
     ],
   },
 ] as const
+
+export const acfReviewCandidatesWithQuestions = acfReviewCandidates as readonly (Omit<typeof acfReviewCandidates[number], 'questions'> & { questions: readonly ReviewQuestion[] })[]
 
 const reviewFile = path.join(process.cwd(), 'data', 'acf-reviews-v1.json')
 

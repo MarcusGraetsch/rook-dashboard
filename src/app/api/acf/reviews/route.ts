@@ -23,6 +23,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const candidateId = String(body?.candidate_id || '').trim()
     const decision = String(body?.decision || '').trim() as ReviewDecision
+    const answers = body?.answers && typeof body.answers === 'object' ? body.answers as Record<string, string | string[]> : {}
     const rationale = String(body?.rationale || '').trim()
     const reviewer = String(body?.reviewer || '').trim()
     const followUp = String(body?.follow_up || '').trim()
@@ -33,8 +34,11 @@ export async function POST(request: NextRequest) {
     if (!decisions.has(decision)) {
       return NextResponse.json({ status: 'error', message: 'Ungültige Entscheidung' }, { status: 400 })
     }
-    if (rationale.length < 10 || /keine ahnung|entscheide du|weiß ich nicht/i.test(rationale)) {
-      return NextResponse.json({ status: 'error', message: 'Bitte eine eigene kurze Begründung eintragen.' }, { status: 400 })
+    if (Object.keys(answers).length === 0 && !rationale) {
+      return NextResponse.json({ status: 'error', message: 'Bitte mindestens eine Frage beantworten.' }, { status: 400 })
+    }
+    if (/keine ahnung|entscheide du|weiß ich nicht/i.test(rationale)) {
+      return NextResponse.json({ status: 'error', message: 'Bitte eine eigene Begründung eintragen oder das Feld leer lassen.' }, { status: 400 })
     }
     if (!reviewer) {
       return NextResponse.json({ status: 'error', message: 'Name des Reviewers fehlt' }, { status: 400 })
@@ -43,6 +47,7 @@ export async function POST(request: NextRequest) {
     const review = await saveAcfReview({
       candidate_id: candidateId,
       decision,
+      answers,
       rationale,
       reviewer,
       follow_up: followUp,
