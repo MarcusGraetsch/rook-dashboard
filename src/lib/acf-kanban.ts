@@ -62,24 +62,36 @@ export async function createDevelopmentTaskForReview(candidate: ReviewCandidate,
   if (existing) return { status: 'existing' as const, task_id: existing.id, title: existing.title }
 
   const board = await ensureAcfBoard()
+  const sourceUrl = candidate.hint.replace(/^Quelle:\s*/i, '').trim()
+  const implementationPlan = [
+    'Ziel: Prüfen, ob und wie aus dem Research-Treffer ein nutzbarer, nachvollziehbarer Capability-Baustein für ACF/Rook wird.',
+    `Originalquelle: ${sourceUrl}`,
+    'Vorgehen: Quelle lesen und die konkrete Methode, Eingaben, Ausgaben und Voraussetzungen dokumentieren.',
+    'Danach: entscheiden, ob eine kleine lokale Variante in diesem Repository sinnvoll ist oder ob der Treffer nur als Referenz dokumentiert wird.',
+    'Erst anschließend: minimalen Prototyp mit Tests bauen; kein Produktionsdeployment und keine automatische Freigabe.',
+  ].join('\n')
   const task = await jsonRequest('/api/kanban/tasks', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       target_board_id: board.id,
-      title: `Umsetzen: ${candidate.title}`,
-      description: `${candidate.claim}\n\n${candidate.hint}`,
-      intake_brief: `Positiv bewertet von ${review.reviewer} am ${review.reviewed_at}. Review-Entscheidung: reviewed.`,
+      title: `Prüfen und planen: ${candidate.title}`,
+      description: `${candidate.claim}\n\n${implementationPlan}\n\nReview-Antworten:\n${JSON.stringify(review.answers, null, 2)}`,
+      intake_brief: `Positiv bewertet von ${review.reviewer} am ${review.reviewed_at}. Die Aufgabe beginnt mit Quellenprüfung und Umsetzungsplanung; noch kein Produktionsbau.`,
+      refinement_source: 'acf-review',
+      refinement_summary: 'Research-Kandidat mit Originalquelle, Review-Antworten, Umsetzungsplan und Abnahmekriterien konkretisiert.',
+      refined_at: review.reviewed_at,
       priority: 'medium',
       labels: ['acf', 'research', marker, 'needs-implementation'],
       project_id: 'rook-workspace',
       related_repo: 'MarcusGraetsch/architecture-capability-foundry',
-      handoff_notes: review.rationale || 'Research-Kandidat wurde positiv bewertet und braucht jetzt eine konkrete Umsetzungsplanung.',
+      handoff_notes: review.rationale || 'Nicht blind implementieren: zuerst Originalquelle prüfen, Ziel und technische Grenzen dokumentieren, dann kleinen Testprototyp vorschlagen.',
       checklist: [
-        { title: 'Anforderungen und Nutzen aus dem Review zusammenfassen', completed: false },
-        { title: 'Technische Umsetzung und Zielumgebung festlegen', completed: false },
-        { title: 'Kleine testbare Variante implementieren', completed: false },
-        { title: 'Tests und Evidence dokumentieren', completed: false },
+        { title: `Originalquelle lesen und Kernaussagen dokumentieren: ${sourceUrl}`, completed: false },
+        { title: 'Konkreten Nutzen, Eingaben, Ausgaben und Voraussetzungen für ACF/Rook beschreiben', completed: false },
+        { title: 'Entscheiden: lokale Variante bauen oder nur als Referenz dokumentieren', completed: false },
+        { title: 'Kleinen Prototyp mit Tests implementieren, falls die Entscheidung positiv ausfällt', completed: false },
+        { title: 'Tests, Evidence, Grenzen und nächste Entscheidung dokumentieren', completed: false },
       ],
       skip_github_sync: true,
     }),
