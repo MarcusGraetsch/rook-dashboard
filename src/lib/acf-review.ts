@@ -69,7 +69,7 @@ export const acfReviewCandidates = [
 
 export const acfReviewCandidatesWithQuestions = acfReviewCandidates as readonly AcfReviewCandidate[]
 
-const reviewFile = path.join(process.cwd(), 'data', 'acf-reviews-v1.json')
+const reviewFile = process.env.ACF_REVIEW_FILE || path.join(process.cwd(), 'data', 'acf-reviews-v1.json')
 const researchQueueFile = process.env.ACF_RESEARCH_QUEUE_FILE || path.join(process.cwd(), 'data', 'acf-research-review-queue-v1.json')
 
 type ResearchQueue = {
