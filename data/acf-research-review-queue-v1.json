@@ -8,7 +8,9 @@
       "description": "A practical, distribution-free way to make any model report its own uncertainty.",
       "source_url": "https://www.kdnuggets.com/a-guide-to-conformal-prediction",
       "source_id": "kdnuggets-news",
-      "suggested_kinds": ["use_case"],
+      "suggested_kinds": [
+        "use_case"
+      ],
       "verification_status": "blocked",
       "status": "pending",
       "questions": [
@@ -18,11 +20,26 @@
           "type": "multi_select",
           "required": true,
           "options": [
-            {"value": "workflow", "label": "Arbeitsablauf / Workflow"},
-            {"value": "use_case", "label": "Konkreter Anwendungsfall"},
-            {"value": "setup", "label": "Setup / Einrichtung"},
-            {"value": "deployment_variant", "label": "Deployment-Variante"},
-            {"value": "not_sure", "label": "Ich bin mir nicht sicher"}
+            {
+              "value": "workflow",
+              "label": "Arbeitsablauf / Workflow"
+            },
+            {
+              "value": "use_case",
+              "label": "Konkreter Anwendungsfall"
+            },
+            {
+              "value": "setup",
+              "label": "Setup / Einrichtung"
+            },
+            {
+              "value": "deployment_variant",
+              "label": "Deployment-Variante"
+            },
+            {
+              "value": "not_sure",
+              "label": "Ich bin mir nicht sicher"
+            }
           ]
         },
         {
@@ -31,9 +48,18 @@
           "type": "radio",
           "required": true,
           "options": [
-            {"value": "yes", "label": "Ja"},
-            {"value": "partly", "label": "Teilweise"},
-            {"value": "no", "label": "Nein"}
+            {
+              "value": "yes",
+              "label": "Ja"
+            },
+            {
+              "value": "partly",
+              "label": "Teilweise"
+            },
+            {
+              "value": "no",
+              "label": "Nein"
+            }
           ]
         },
         {
@@ -42,9 +68,18 @@
           "type": "radio",
           "required": true,
           "options": [
-            {"value": "yes", "label": "Ja"},
-            {"value": "partly", "label": "Teilweise"},
-            {"value": "no", "label": "Nein"}
+            {
+              "value": "yes",
+              "label": "Ja"
+            },
+            {
+              "value": "partly",
+              "label": "Teilweise"
+            },
+            {
+              "value": "no",
+              "label": "Nein"
+            }
           ]
         },
         {
@@ -53,12 +88,30 @@
           "type": "dropdown",
           "required": true,
           "options": [
-            {"value": "local", "label": "Auf einem lokalen Rechner"},
-            {"value": "container", "label": "Als Container"},
-            {"value": "vm", "label": "Auf einer virtuellen Maschine"},
-            {"value": "kubernetes", "label": "Auf Kubernetes"},
-            {"value": "cloud", "label": "In einer Cloud"},
-            {"value": "unknown", "label": "Nicht erkennbar"}
+            {
+              "value": "local",
+              "label": "Auf einem lokalen Rechner"
+            },
+            {
+              "value": "container",
+              "label": "Als Container"
+            },
+            {
+              "value": "vm",
+              "label": "Auf einer virtuellen Maschine"
+            },
+            {
+              "value": "kubernetes",
+              "label": "Auf Kubernetes"
+            },
+            {
+              "value": "cloud",
+              "label": "In einer Cloud"
+            },
+            {
+              "value": "unknown",
+              "label": "Nicht erkennbar"
+            }
           ]
         },
         {
@@ -67,9 +120,18 @@
           "type": "radio",
           "required": true,
           "options": [
-            {"value": "keep", "label": "Als guten Kandidaten behalten"},
-            {"value": "needs_evidence", "label": "Mehr Belege suchen"},
-            {"value": "discard", "label": "Nicht weiterverfolgen"}
+            {
+              "value": "keep",
+              "label": "Als guten Kandidaten behalten"
+            },
+            {
+              "value": "needs_evidence",
+              "label": "Mehr Belege suchen"
+            },
+            {
+              "value": "discard",
+              "label": "Nicht weiterverfolgen"
+            }
           ]
         },
         {
