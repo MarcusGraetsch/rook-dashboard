@@ -13,9 +13,10 @@ type Candidate = {
 type Question = {
   id: string
   label: string
-  type: 'radio' | 'select' | 'multi'
-  options: readonly string[]
+  type: 'radio' | 'select' | 'multi' | 'dropdown' | 'multi_select' | 'textarea'
+  options?: readonly (string | { value: string; label: string })[]
   other?: boolean
+  required?: boolean
 }
 
 type Review = {
@@ -136,10 +137,14 @@ function QuestionField({ question, index, value, onChange }: { question: Questio
   const selected = Array.isArray(value) ? value : value ? [value] : []
   const otherValue = selected.find((item) => item.startsWith('Sonstiges: '))?.slice('Sonstiges: '.length) || ''
   const setOther = (text: string) => onChange([...selected.filter((item) => !item.startsWith('Sonstiges: ')), `Sonstiges: ${text}`])
+  const options = question.options || []
+  const optionValue = (option: string | { value: string; label: string }) => typeof option === 'string' ? option : option.value
+  const optionLabel = (option: string | { value: string; label: string }) => typeof option === 'string' ? option : option.label
 
   return <fieldset className="rounded border border-gray-700 p-4"><legend className="px-1 text-sm font-medium"><span className="mr-2 text-pink-300">{index + 1}.</span>{question.label}</legend>
-    {question.type === 'radio' && <div className="mt-3 space-y-2">{question.options.map((option) => <label key={option} className="flex items-center gap-2 text-sm"><input type="radio" name={question.id} checked={value === option} onChange={() => onChange(option)} />{option}</label>)}</div>}
-    {question.type === 'select' && <select value={typeof value === 'string' ? value : ''} onChange={(event) => onChange(event.target.value)} className="mt-3 w-full rounded border border-gray-600 bg-primary p-2 text-sm"><option value="">Bitte auswählen …</option>{question.options.map((option) => <option key={option} value={option}>{option}</option>)}</select>}
-    {question.type === 'multi' && <div className="mt-3 space-y-2">{question.options.map((option) => <label key={option} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={selected.includes(option)} onChange={(event) => onChange(event.target.checked ? [...selected, option] : selected.filter((item) => item !== option))} />{option}</label>)}{question.other && <label className="mt-2 block text-sm">Sonstiges<input value={otherValue} onChange={(event) => setOther(event.target.value)} placeholder="Eigene Antwort (optional)" className="mt-1 w-full rounded border border-gray-600 bg-primary p-2" /></label>}</div>}
+    {question.type === 'textarea' && <textarea value={typeof value === 'string' ? value : ''} onChange={(event) => onChange(event.target.value)} rows={4} className="mt-3 w-full rounded border border-gray-600 bg-primary p-3 text-sm" placeholder="Deine Antwort (optional)" />}
+    {(question.type === 'radio') && <div className="mt-3 space-y-2">{options.map((option) => <label key={optionValue(option)} className="flex items-center gap-2 text-sm"><input type="radio" name={question.id} checked={value === optionValue(option)} onChange={() => onChange(optionValue(option))} />{optionLabel(option)}</label>)}</div>}
+    {(question.type === 'select' || question.type === 'dropdown') && <select value={typeof value === 'string' ? value : ''} onChange={(event) => onChange(event.target.value)} className="mt-3 w-full rounded border border-gray-600 bg-primary p-2 text-sm"><option value="">Bitte auswählen …</option>{options.map((option) => <option key={optionValue(option)} value={optionValue(option)}>{optionLabel(option)}</option>)}</select>}
+    {(question.type === 'multi' || question.type === 'multi_select') && <div className="mt-3 space-y-2">{options.map((option) => <label key={optionValue(option)} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={selected.includes(optionValue(option))} onChange={(event) => onChange(event.target.checked ? [...selected, optionValue(option)] : selected.filter((item) => item !== optionValue(option)))} />{optionLabel(option)}</label>)}{question.other && <label className="mt-2 block text-sm">Sonstiges<input value={otherValue} onChange={(event) => setOther(event.target.value)} placeholder="Eigene Antwort (optional)" className="mt-1 w-full rounded border border-gray-600 bg-primary p-2" /></label>}</div>}
   </fieldset>
 }

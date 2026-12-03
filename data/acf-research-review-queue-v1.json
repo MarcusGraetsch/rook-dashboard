@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "queue_type": "research-review",
+  "items": [
+    {
+      "candidate_id": "candidate-1adb79b2d88e08e7fb34",
+      "title": "Can Your Model Admit When It’s Unsure? A Guide to Conformal Prediction",
+      "description": "A practical, distribution-free way to make any model report its own uncertainty.",
+      "source_url": "https://www.kdnuggets.com/a-guide-to-conformal-prediction",
+      "source_id": "kdnuggets-news",
+      "suggested_kinds": ["use_case"],
+      "verification_status": "blocked",
+      "status": "pending",
+      "questions": [
+        {
+          "id": "candidate_kind",
+          "label": "Worum geht es hier hauptsächlich?",
+          "type": "multi_select",
+          "required": true,
+          "options": [
+            {"value": "workflow", "label": "Arbeitsablauf / Workflow"},
+            {"value": "use_case", "label": "Konkreter Anwendungsfall"},
+            {"value": "setup", "label": "Setup / Einrichtung"},
+            {"value": "deployment_variant", "label": "Deployment-Variante"},
+            {"value": "not_sure", "label": "Ich bin mir nicht sicher"}
+          ]
+        },
+        {
+          "id": "source_understandable",
+          "label": "Verstehst du, was in der Quelle gemacht wird?",
+          "type": "radio",
+          "required": true,
+          "options": [
+            {"value": "yes", "label": "Ja"},
+            {"value": "partly", "label": "Teilweise"},
+            {"value": "no", "label": "Nein"}
+          ]
+        },
+        {
+          "id": "concrete_steps",
+          "label": "Gibt es dort konkrete Schritte oder Einstellungen, die man nachvollziehen kann?",
+          "type": "radio",
+          "required": true,
+          "options": [
+            {"value": "yes", "label": "Ja"},
+            {"value": "partly", "label": "Teilweise"},
+            {"value": "no", "label": "Nein"}
+          ]
+        },
+        {
+          "id": "target_environment",
+          "label": "Wo könnte das laufen?",
+          "type": "dropdown",
+          "required": true,
+          "options": [
+            {"value": "local", "label": "Auf einem lokalen Rechner"},
+            {"value": "container", "label": "Als Container"},
+            {"value": "vm", "label": "Auf einer virtuellen Maschine"},
+            {"value": "kubernetes", "label": "Auf Kubernetes"},
+            {"value": "cloud", "label": "In einer Cloud"},
+            {"value": "unknown", "label": "Nicht erkennbar"}
+          ]
+        },
+        {
+          "id": "review_result",
+          "label": "Was sollen wir mit diesem Treffer machen?",
+          "type": "radio",
+          "required": true,
+          "options": [
+            {"value": "keep", "label": "Als guten Kandidaten behalten"},
+            {"value": "needs_evidence", "label": "Mehr Belege suchen"},
+            {"value": "discard", "label": "Nicht weiterverfolgen"}
+          ]
+        },
+        {
+          "id": "rationale",
+          "label": "Deine Begründung (optional)",
+          "type": "textarea",
+          "required": false
+        }
+      ],
+      "answers": {}
+    }
+  ]
+}

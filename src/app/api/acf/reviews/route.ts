@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import {
   acfReviewCandidates,
+  getAcfReviewCandidates,
   getAcfReviews,
   saveAcfReview,
   type ReviewDecision,
@@ -12,7 +13,7 @@ const decisions = new Set<ReviewDecision>(['reviewed', 'extracted', 'needs-evide
 
 export async function GET() {
   try {
-    return NextResponse.json({ schema_version: 1, candidates: acfReviewCandidates, reviews: await getAcfReviews() })
+    return NextResponse.json({ schema_version: 1, candidates: await getAcfReviewCandidates(), reviews: await getAcfReviews() })
   } catch (error: any) {
     return NextResponse.json({ status: 'error', message: error.message }, { status: 500 })
   }
@@ -28,7 +29,7 @@ export async function POST(request: NextRequest) {
     const reviewer = String(body?.reviewer || '').trim()
     const followUp = String(body?.follow_up || '').trim()
 
-    if (!acfReviewCandidates.some((candidate) => candidate.id === candidateId)) {
+    if (!(await getAcfReviewCandidates()).some((candidate) => candidate.id === candidateId)) {
       return NextResponse.json({ status: 'error', message: 'Unbekannter Kandidat' }, { status: 400 })
     }
     if (!decisions.has(decision)) {

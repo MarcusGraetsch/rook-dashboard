@@ -17,9 +17,18 @@ export type AcfReview = {
 export type ReviewQuestion = {
   id: string
   label: string
-  type: 'radio' | 'select' | 'multi'
-  options: readonly string[]
+  type: 'radio' | 'select' | 'multi' | 'dropdown' | 'multi_select' | 'textarea'
+  options?: readonly (string | { value: string; label: string })[]
   other?: boolean
+  required?: boolean
+}
+
+export type AcfReviewCandidate = {
+  id: string
+  title: string
+  hint: string
+  claim: string
+  questions: readonly ReviewQuestion[]
 }
 
 export const acfReviewCandidates = [
@@ -58,9 +67,54 @@ export const acfReviewCandidates = [
   },
 ] as const
 
-export const acfReviewCandidatesWithQuestions = acfReviewCandidates as readonly (Omit<typeof acfReviewCandidates[number], 'questions'> & { questions: readonly ReviewQuestion[] })[]
+export const acfReviewCandidatesWithQuestions = acfReviewCandidates as readonly AcfReviewCandidate[]
 
 const reviewFile = path.join(process.cwd(), 'data', 'acf-reviews-v1.json')
+const researchQueueFile = process.env.ACF_RESEARCH_QUEUE_FILE || path.join(process.cwd(), 'data', 'acf-research-review-queue-v1.json')
+
+type ResearchQueue = {
+  schema_version?: number
+  queue_type?: string
+  items?: Array<{
+    candidate_id: string
+    title: string
+    description?: string
+    source_url: string
+    source_id?: string
+    suggested_kinds?: string[]
+    verification_status?: string
+    questions?: ReviewQuestion[]
+    status?: string
+  }>
+}
+
+function normalizeQuestion(question: ReviewQuestion): ReviewQuestion {
+  const type = question.type === 'dropdown' ? 'select' : question.type === 'multi_select' ? 'multi' : question.type
+  const options = question.options?.map((option) => typeof option === 'string' ? option : option.label)
+  return { ...question, type, options }
+}
+
+async function readResearchQueueCandidates(): Promise<AcfReviewCandidate[]> {
+  try {
+    const raw = await fs.readFile(researchQueueFile, 'utf8')
+    const queue = JSON.parse(raw) as ResearchQueue
+    if (queue.schema_version !== 1 || queue.queue_type !== 'research-review' || !Array.isArray(queue.items)) return []
+    return queue.items.filter((item) => item.status !== 'discarded').map((item) => ({
+      id: item.candidate_id,
+      title: item.title,
+      hint: `Quelle: ${item.source_url}`,
+      claim: item.description || 'Dieser Research-Treffer wurde aus einer Quelle extrahiert und braucht eine fachliche Prüfung.',
+      questions: (item.questions || []).map(normalizeQuestion),
+    }))
+  } catch (error: unknown) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
+    throw error
+  }
+}
+
+export async function getAcfReviewCandidates() {
+  return [...acfReviewCandidatesWithQuestions, ...(await readResearchQueueCandidates())]
+}
 
 async function readReviews(): Promise<AcfReview[]> {
   try {
