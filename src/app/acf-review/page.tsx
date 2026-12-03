@@ -99,8 +99,16 @@ export default function AcfReviewPage() {
         <strong className="text-white">Wichtig:</strong> Bitte selbst entscheiden. Eine kurze Antwort in deinen eigenen Worten reicht; technische Fachsprache ist nicht nötig.
       </div>
 
+      <div className="rounded-lg border border-gray-700 bg-secondary p-4 lg:hidden">
+        <label className="block text-sm font-semibold" htmlFor="mobile-candidate-select">Welchen Eintrag möchtest du prüfen?</label>
+        <select id="mobile-candidate-select" value={selectedId} onChange={(event) => setSelectedId(event.target.value)} className="mt-2 w-full rounded border border-gray-600 bg-primary p-3 text-base">
+          {candidates.map((candidate) => <option key={candidate.id} value={candidate.id}>{reviews.some((review) => review.candidate_id === candidate.id && review.reviewer === reviewer) ? '✓ ' : ''}{candidate.title}</option>)}
+        </select>
+        <p className="mt-2 text-sm text-gray-400">{candidates.length} Einträge verfügbar. Die Auswahl bleibt beim Wechsel der Fragen erhalten.</p>
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
-        <aside className="space-y-2">
+        <aside className="hidden space-y-2 lg:block">
           {candidates.map((candidate) => {
             const done = reviews.some((review) => review.candidate_id === candidate.id && review.reviewer === reviewer)
             return <button key={candidate.id} onClick={() => setSelectedId(candidate.id)} className={`w-full rounded-lg border p-3 text-left text-sm ${candidate.id === selectedId ? 'border-pink-400 bg-accent' : 'border-gray-700 bg-secondary hover:border-gray-500'}`}><span className="mr-2">{done ? '✓' : '○'}</span>{candidate.title}</button>
