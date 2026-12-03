@@ -65,7 +65,7 @@ export default function AcfReviewPage() {
 
   useEffect(() => {
     const review = reviews.find((item) => item.candidate_id === selectedId && item.reviewer === reviewer)
-    setDecision(review?.decision || 'reviewed')
+    setDecision(review?.decision || (selectedId.startsWith('candidate-') ? 'needs-evidence' : 'reviewed'))
     setAnswers(review?.answers || {})
     setRationale(review?.rationale || '')
     setFollowUp(review?.follow_up || '')
