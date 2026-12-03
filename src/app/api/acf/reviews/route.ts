@@ -6,6 +6,7 @@ import {
   saveAcfReview,
   type ReviewDecision,
 } from '@/lib/acf-review'
+import { createDevelopmentTaskForReview } from '@/lib/acf-kanban'
 
 export const dynamic = 'force-dynamic'
 
@@ -53,7 +54,18 @@ export async function POST(request: NextRequest) {
       reviewer,
       follow_up: followUp,
     })
-    return NextResponse.json({ status: 'ok', review })
+    let developmentTask: unknown = { status: 'not-applicable' }
+    if (candidateId.startsWith('candidate-') && decision === 'reviewed') {
+      const candidate = (await getAcfReviewCandidates()).find((item) => item.id === candidateId)
+      if (candidate) {
+        try {
+          developmentTask = await createDevelopmentTaskForReview(candidate, review)
+        } catch (error: any) {
+          developmentTask = { status: 'error', message: error.message }
+        }
+      }
+    }
+    return NextResponse.json({ status: 'ok', review, development_task: developmentTask })
   } catch (error: any) {
     return NextResponse.json({ status: 'error', message: error.message }, { status: 500 })
   }
