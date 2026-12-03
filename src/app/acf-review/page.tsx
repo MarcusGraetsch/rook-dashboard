@@ -87,6 +87,21 @@ export default function AcfReviewPage() {
     setStatus('Gespeichert — direkt auf der VM.')
   }
 
+  function handleAnswerChange(questionId: string, value: string | string[]) {
+    setAnswers((current) => ({ ...current, [questionId]: value }))
+    if (questionId === 'review_result' && typeof value === 'string') {
+      const decision = ({
+        keep: 'reviewed',
+        'Als guten Kandidaten behalten': 'reviewed',
+        needs_evidence: 'needs-evidence',
+        'Mehr Belege suchen': 'needs-evidence',
+        discard: 'reject',
+        'Nicht weiterverfolgen': 'reject',
+      } as Record<string, string>)[value]
+      if (decision) setDecision(decision)
+    }
+  }
+
   return (
     <div className="max-w-5xl space-y-6">
       <div>
@@ -124,7 +139,7 @@ export default function AcfReviewPage() {
 
           <div className="space-y-3">
             <h3 className="text-sm font-semibold uppercase tracking-wide text-pink-300">Fragen in Alltagssprache</h3>
-            {selected.questions.map((question, index) => <QuestionField key={question.id} question={question} index={index} value={answers[question.id]} onChange={(value) => setAnswers((current) => ({ ...current, [question.id]: value }))} />)}
+            {selected.questions.map((question, index) => <QuestionField key={question.id} question={question} index={index} value={answers[question.id]} onChange={(value) => handleAnswerChange(question.id, value)} />)}
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
