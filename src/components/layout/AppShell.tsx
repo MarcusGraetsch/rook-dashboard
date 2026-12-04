@@ -14,6 +14,7 @@ const navLinks = [
   { href: '/tokens', label: 'Tokens' },
   { href: '/ecology', label: '🌱 Ecology' },
   { href: '/labor', label: '🧵 Labor Footprint' },
+  { href: '/sarp', label: '🔎 SARP Research' },
   { href: '/kanban', label: '📋 Kanban' },
   { href: '/acf-review', label: '🧭 ACF Reviews' },
   { href: '/cron', label: 'Cron' },
