@@ -41,7 +41,6 @@ export default function TokensPage() {
   const [sessions, setSessions] = useState<Session[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
-  const [dailyBudget, setDailyBudget] = useState<number>(100000)
   const [budgetAlert, setBudgetAlert] = useState<number>(100000)
   const [showPricingInfo, setShowPricingInfo] = useState<string | null>(null)
 
@@ -80,7 +79,7 @@ export default function TokensPage() {
     fetchTokens()
     const interval = setInterval(fetchTokens, 60000)
     return () => clearInterval(interval)
-  }, [budgetAlert])
+  }, [])
 
   if (loading) {
     return (
@@ -100,78 +99,74 @@ export default function TokensPage() {
 
   const { summary, sessions: summarySessions } = data
   const todayTokens = summary.todayTokens || 0
-  const budgetPercent = Math.min((todayTokens / budgetAlert) * 100, 100)
+  const budgetPercent = budgetAlert > 0 ? Math.min((todayTokens / budgetAlert) * 100, 100) : 0
   const isOverBudget = todayTokens > budgetAlert
 
-  // Calculate actual vs pay-per-use cost for our sessions
+  // Calculate today's provider-cost estimate from local usage and the pricing table.
+  // This is not a provider invoice or quota.
+  const dayAgo = Date.now() - 24 * 60 * 60 * 1000
   const costAnalysis = sessions.reduce((acc, session) => {
+    if (session.updatedAt < dayAgo) return acc
+
     const modelId = session.model || 'unknown'
-    const cost = calculateCost(modelId, session.contextTokens || 0, session.totalTokens - (session.contextTokens || 0))
+    const inputTokens = session.contextTokens || 0
+    const outputTokens = Math.max(session.totalTokens - inputTokens, 0)
+    const cost = calculateCost(modelId, inputTokens, outputTokens)
     
     if (!acc[modelId]) {
       acc[modelId] = {
         modelId,
         displayName: getModelPricingInfo(modelId)?.displayName || modelId,
         provider: getModelPricingInfo(modelId)?.provider || 'Unknown',
-        actualCostEur: 0,
-        payPerUseCostEur: 0,
+        providerCostEur: 0,
         tokens: 0
       }
     }
     
-    acc[modelId].actualCostEur += cost.actualCostEur
-    acc[modelId].payPerUseCostEur += cost.payPerUseCostEur
+    acc[modelId].providerCostEur += cost.payPerUseCostEur
     acc[modelId].tokens += session.totalTokens
     
     return acc
-  }, {} as Record<string, { modelId: string; displayName: string; provider: string; actualCostEur: number; payPerUseCostEur: number; tokens: number }>)
+  }, {} as Record<string, { modelId: string; displayName: string; provider: string; providerCostEur: number; tokens: number }>)
 
-  const totalActualCostEur = Object.values(costAnalysis).reduce((sum, m) => sum + m.actualCostEur, 0)
-  const totalPayPerUseCostEur = Object.values(costAnalysis).reduce((sum, m) => sum + m.payPerUseCostEur, 0)
+  const totalProviderCostEur = Object.values(costAnalysis).reduce((sum, m) => sum + m.providerCostEur, 0)
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold">Token Usage</h2>
         
-        {/* Budget Alert Setup */}
-        <div className="flex items-center gap-2">
-          <AlertCircle className={`w-4 h-4 ${isOverBudget ? 'text-red-400' : 'text-gray-500'}`} />
-          <input
-            type="number"
-            value={dailyBudget || budgetAlert}
-            onChange={(e) => {
-              const val = parseInt(e.target.value) || 0
-              setDailyBudget(val)
-              setBudgetAlert(val)
-            }}
-            placeholder="Budget..."
-            className="w-32 px-3 py-1.5 bg-secondary border border-gray-700 rounded text-white text-sm"
-          />
-          <span className="text-sm text-gray-400">Token/Tag</span>
-        </div>
       </div>
       
-      {/* Budget Progress */}
-      {budgetAlert > 0 && (
-        <div className="bg-secondary p-4 rounded-lg border border-gray-700">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-gray-400">Tagesbudget</span>
+      {/* Local UI warning threshold */}
+      <div className="bg-secondary p-6 rounded-lg border border-gray-700">
+          <div className="flex items-center gap-2 mb-2">
+            <AlertCircle className={`w-5 h-5 ${isOverBudget ? 'text-red-400' : 'text-gray-500'}`} />
+            <h3 className="font-bold">Lokale Warnschwelle</h3>
+          </div>
+          <p className="text-sm text-gray-400 mb-4">
+            Dieser Schwellenwert gehört nur zu dieser Oberfläche. Er ist kein Anbieter-Kontingent und kein Kostenwert.
+          </p>
+          <div className="flex items-center gap-3">
+            <input
+              type="number"
+              value={budgetAlert}
+              onChange={(e) => setBudgetAlert(parseInt(e.target.value) || 0)}
+              aria-label="Lokale Warnschwelle in Tokens pro Tag"
+              className="w-36 px-3 py-1.5 bg-accent border border-gray-700 rounded text-white text-sm"
+            />
+            <span className="text-sm text-gray-400">Tokens pro Tag</span>
             <span className={`text-sm font-mono ${isOverBudget ? 'text-red-400' : 'text-gray-400'}`}>
               {todayTokens.toLocaleString()} / {budgetAlert.toLocaleString()} ({budgetPercent.toFixed(0)}%)
             </span>
           </div>
-          <div className="h-2 bg-gray-700 rounded overflow-hidden">
-            <div 
-              className={`h-full transition-all ${isOverBudget ? 'bg-red-500' : 'bg-highlight'}`}
-              style={{ width: `${budgetPercent}%` }}
-            />
-          </div>
+          {budgetAlert > 0 && <div className="h-2 bg-gray-700 rounded overflow-hidden mt-4">
+            <div className={`h-full transition-all ${isOverBudget ? 'bg-red-500' : 'bg-highlight'}`} style={{ width: `${budgetPercent}%` }} />
+          </div>}
           {isOverBudget && (
-            <p className="mt-2 text-sm text-red-400">⚠️ Tagesbudget überschritten!</p>
+            <p className="mt-2 text-sm text-red-400">⚠️ Lokale Warnschwelle überschritten.</p>
           )}
-        </div>
-      )}
+      </div>
       
       {/* Summary Cards */}
       <div className="grid grid-cols-4 gap-4">
@@ -209,8 +204,8 @@ export default function TokensPage() {
           <div className="flex items-center gap-3">
             <DollarSign className="text-highlight" />
             <div>
-              <p className="text-sm text-gray-400">Kosten (geschätzt)</p>
-              <p className="text-2xl font-bold">{totalActualCostEur.toFixed(2)} €</p>
+              <p className="text-sm text-gray-400">Anbieter-Kosten (geschätzt)</p>
+              <p className="text-2xl font-bold">{totalProviderCostEur.toFixed(2)} €</p>
             </div>
           </div>
         </div>
@@ -234,8 +229,11 @@ export default function TokensPage() {
         {/* Model Cost Breakdown */}
         <div className="bg-secondary p-6 rounded-lg border border-gray-700">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-bold">Kosten nach Model</h3>
+              <h3 className="font-bold">Anbieter-Kosten je Modell (heute)</h3>
           </div>
+          <p className="text-sm text-gray-400 mb-4">
+            Quelle: lokale Session-Daten und die hinterlegte Modell-Preistabelle. Berechnung: Input- und Output-Tokens je Modell × Pay-per-use-Preis, in EUR mit dem hinterlegten Wechselkurs. Das sind Schätzwerte, keine Anbieterrechnung.
+          </p>
           
           {Object.values(costAnalysis).length === 0 ? (
             <p className="text-gray-400 text-sm">Keine Model-Daten verfügbar</p>
@@ -254,12 +252,7 @@ export default function TokensPage() {
                       <span className="text-xs text-gray-500">{model.provider}</span>
                     </div>
                     <div className="text-right">
-                      <p className="font-mono text-highlight">{model.actualCostEur.toFixed(2)} €</p>
-                      {model.actualCostEur < model.payPerUseCostEur && (
-                        <p className="text-xs text-green-400">
-                          (API: {model.payPerUseCostEur.toFixed(2)} €)
-                        </p>
-                      )}
+                      <p className="font-mono text-highlight">{model.providerCostEur.toFixed(2)} €</p>
                     </div>
                   </div>
                   
@@ -278,9 +271,6 @@ export default function TokensPage() {
                               {info.subscriptionDisplay && (
                                 <>
                                   <p><span className="text-gray-400">Subscription:</span> {info.subscriptionDisplay}</p>
-                                  {info.limitDisplay && (
-                                    <p><span className="text-gray-400">Limit:</span> {info.limitDisplay}</p>
-                                  )}
                                 </>
                               )}
                               {info.notes && (
@@ -298,20 +288,10 @@ export default function TokensPage() {
               {/* Summary */}
               <div className="pt-3 border-t border-gray-700">
                 <div className="flex justify-between items-center">
-                  <span className="text-gray-400">Gesamt (tatsächlich):</span>
-                  <span className="font-bold text-highlight">{totalActualCostEur.toFixed(2)} €</span>
+                  <span className="text-gray-400">Gesamt (geschätzt):</span>
+                  <span className="font-bold text-highlight">{totalProviderCostEur.toFixed(2)} €</span>
                 </div>
-                {totalPayPerUseCostEur > totalActualCostEur && (
-                  <div className="flex justify-between items-center mt-1">
-                    <span className="text-gray-400">Wenn API (pay-per-use):</span>
-                    <span className="text-green-400">{totalPayPerUseCostEur.toFixed(2)} €</span>
-                  </div>
-                )}
-                {totalPayPerUseCostEur > totalActualCostEur && (
-                  <p className="text-xs text-green-400 mt-2">
-                    ✓ Du sparst {(totalPayPerUseCostEur - totalActualCostEur).toFixed(2)} € durch Subscription/niedrigere API-Preise
-                  </p>
-                )}
+                <p className="text-xs text-gray-500 mt-2">Ein Anbieter-Kontingent oder Rechnungsbetrag ist nicht an diese Anwendung angebunden und wird hier daher nicht angegeben.</p>
               </div>
             </div>
           )}
@@ -321,8 +301,8 @@ export default function TokensPage() {
       {/* Note */}
       <div className="bg-accent/50 p-4 rounded-lg border border-gray-600">
         <p className="text-sm text-gray-300">
-          💡 <strong>Hinweis:</strong> Kosten in EUR basierend auf deinen Subscription-Preisen.
-          "API" zeigt was es bei Pay-per-Use kosten würde. Hover über ein Model für Details.
+          💡 <strong>Hinweis:</strong> Die Anbieter-Kosten sind Tages-Schätzwerte aus der lokalen Nutzung und den hinterlegten Pay-per-use-Preisen.
+          Hover über ein Model für Details.
           {Object.keys(costAnalysis).length === 0 && ' Keine Model-Daten verfügbar.'}
         </p>
       </div>
@@ -367,7 +347,7 @@ export default function TokensPage() {
                     <span className="text-xs text-gray-500 ml-1">({session.contextTokens?.toLocaleString() || 0} ctx)</span>
                   </td>
                   <td className="px-4 py-2">
-                    <span className="text-highlight font-mono">{cost.actualCostEur.toFixed(4)} €</span>
+                    <span className="text-highlight font-mono">{cost.payPerUseCostEur.toFixed(4)} €</span>
                   </td>
                   <td className="px-4 py-2 text-gray-400 text-sm">
                     {new Date(session.updatedAt).toLocaleString('de-DE')}
